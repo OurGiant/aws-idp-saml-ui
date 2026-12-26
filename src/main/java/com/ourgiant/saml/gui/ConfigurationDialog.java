@@ -267,8 +267,8 @@ public class ConfigurationDialog extends JDialog {
         autoRenewPinnedProfilesCheckBox.setToolTipText(
             "Silently refresh pinned profiles' credentials via headless browser login once they're expired "
                 + "or expiring soon, without waiting for you to ask. A tray notification announces each "
-                + "renewal attempt; profiles that need an interactive login step (e.g. MFA) will keep "
-                + "failing until refreshed manually.");
+                + "renewal attempt; if one fails (e.g. the login needs MFA), that profile isn't "
+                + "tried again until you refresh it manually.");
         panel.add(autoRenewPinnedProfilesCheckBox, gbc);
 
         gbc.gridy = 2; gbc.gridwidth = 1;
