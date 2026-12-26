@@ -182,5 +182,8 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           name: Release ${{ github.ref_name }}
-          files: release-artifacts/*
+          # The jar keeps its target/ folder from the windows-artifacts upload.
+          files: |
+            release-artifacts/*
+            release-artifacts/target/aws-idp-saml-ui-all.jar
           generate_release_notes: true
