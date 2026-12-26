@@ -72,11 +72,6 @@ public class SwingMain extends JFrame {
     // "Expiring soon" lead time (#228). Re-read from the database at the start of every status
     // refresh, so a change in Configuration applies on the next refresh without a restart.
     private Duration expiryWarningThreshold = Duration.ofMinutes(DatabaseManager.EXPIRY_WARNING_CHOICES.get(0));
-    // How long to wait before retrying an auto-renew attempt for the same pinned profile after
-    // one fails (e.g. it needs an interactive MFA step auto-renew can't complete headlessly) --
-    // without this, a profile stuck in that state would be retried every statusRefreshTimer
-    // tick (30s), hammering the SSO provider indefinitely.
-    private static final Duration AUTO_RENEW_RETRY_COOLDOWN = Duration.ofMinutes(5);
 
     private JComboBox<String> profileComboBox;
     private JCheckBox showBrowserCheckBox;
@@ -115,7 +110,7 @@ public class SwingMain extends JFrame {
     // The GUI Name column, kept while it's hidden from the view so it can be shown again (#227).
     private javax.swing.table.TableColumn guiNameTableColumn;
     private final Map<String, Instant> lastNotifiedExpiration = new HashMap<>();
-    private final Map<String, Instant> lastAutoRenewAttempt = new HashMap<>();
+    private final AutoRenewGate autoRenewGate = new AutoRenewGate();
     private final Set<String> expiringSoonProfiles = new HashSet<>();
     private final List<String> pinnedProfileOrder = new ArrayList<>();
 
@@ -1543,6 +1538,7 @@ public class SwingMain extends JFrame {
 
                 try {
                     get(); // Check for exceptions
+                    autoRenewGate.refreshSucceeded(selectedProfile);
                     refreshStatusTable();
                     updateCredentialButtons();
                     statusLabel.setText("Credentials successfully obtained for profile: " + selectedProfile);
@@ -1604,6 +1600,8 @@ public class SwingMain extends JFrame {
      * confirmation and never pops a completion dialog — it's a background timer tick, and an
      * unattended modal dialog would be disruptive — so a tray notification announces the
      * kickoff instead, and failures are reported the same way rather than silently swallowed.
+     * Each profile is tried once: if that doesn't succeed, it's left alone until a manual
+     * refresh does (#264, see AutoRenewGate).
      */
     private void maybeAutoRenewPinnedProfiles() {
         if (!databaseManager.getAutoRenewPinnedProfilesEnabled() || credentialRequestInProgress) {
@@ -1619,25 +1617,9 @@ public class SwingMain extends JFrame {
             }
         }
 
-        // A pinned profile that's no longer due (renewed, unpinned, or removed) starts with a
-        // fresh retry budget the next time it becomes due, rather than inheriting a stale cooldown.
-        lastAutoRenewAttempt.keySet().retainAll(pinnedDueProfiles);
-
-        Instant now = Instant.now();
-        List<String> targets = new ArrayList<>();
-        for (String profile : pinnedDueProfiles) {
-            Instant lastAttempt = lastAutoRenewAttempt.get(profile);
-            if (lastAttempt == null || Duration.between(lastAttempt, now).compareTo(AUTO_RENEW_RETRY_COOLDOWN) >= 0) {
-                targets.add(profile);
-            }
-        }
-
+        List<String> targets = autoRenewGate.beginAttempts(pinnedDueProfiles);
         if (targets.isEmpty()) {
             return;
-        }
-
-        for (String profile : targets) {
-            lastAutoRenewAttempt.put(profile, now);
         }
 
         if (trayIcon != null && databaseManager.getTrayNotificationsEnabled()) {
@@ -1658,7 +1640,7 @@ public class SwingMain extends JFrame {
         String profiles = failures.stream().map(BatchRefreshRunner.Result::profile).collect(Collectors.joining(", "));
         trayIcon.displayMessage(
             "Auto-renew failed",
-            "Could not renew: " + profiles + ". Refresh manually when convenient.",
+            "Could not renew: " + profiles + ". Auto-renew is paused for these until you refresh them manually.",
             TrayIcon.MessageType.ERROR
         );
     }
@@ -1794,6 +1776,8 @@ public class SwingMain extends JFrame {
                     return;
                 }
 
+                results.stream().filter(BatchRefreshRunner.Result::success)
+                    .forEach(r -> autoRenewGate.refreshSucceeded(r.profile()));
                 refreshStatusTable();
                 updateCredentialButtons();
 
