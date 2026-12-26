@@ -12,6 +12,43 @@ temporary AWS credentials via STS, and gives you a single window to manage every
 profile you federate into — credentials, session expiration, and everything
 that touches AWS console/CLI access.
 
+## Quick Start
+
+You don't need to build anything or install Java. You do need Chrome, Firefox or Edge for signing in.
+
+**1. Download** the file for your computer from the
+**[latest release](https://github.com/OurGiant/aws-idp-saml-ui/releases/latest)** (under *Assets*):
+
+| Your computer | File | To install |
+|---|---|---|
+| Windows | `AWS-IDP-SAML-<version>.zip` | Extract the zip, then run `AWS IDP SAML.exe` in the `AWS IDP SAML` folder |
+| Mac with Apple Silicon (M1 or later) | `AWS-IDP-SAML-<version>-arm64.dmg` | Open it and drag the app to Applications |
+| Mac with Intel | `AWS-IDP-SAML-<version>-x64.dmg` | Open it and drag the app to Applications |
+| Linux: Ubuntu 24.04+ or Debian 13+ (64-bit Intel/AMD) | `aws-idp-saml_<version>_amd64.deb` | `sudo apt install ./aws-idp-saml_<version>_amd64.deb` |
+
+The apps aren't code-signed, so Windows or macOS may warn you the first time you
+open one. On Windows, choose **More info → Run anyway**. On a Mac, go to
+**System Settings → Privacy & Security** and choose **Open Anyway**.
+
+**2. Open the app** and follow the setup wizard. It connects to your identity
+provider, or imports a profile file from your team, and can then import your AWS
+accounts.
+
+**3. Select a profile** and click **Request Credentials**. Once you've signed in,
+the profile works with the AWS CLI and SDKs:
+
+```bash
+aws sts get-caller-identity --profile <profile-name>
+```
+
+**Other options**
+
+- **Any platform with Java 24 or higher:** download `aws-idp-saml-ui-all.jar` from the
+  [nightly build](https://github.com/OurGiant/aws-idp-saml-ui/releases/tag/nightly)
+  and run `java -jar aws-idp-saml-ui-all.jar`. It's built from the latest `main`, so
+  it may be less stable than a release.
+- **From source:** see [Building from Source](#building-from-source).
+
 ## Features
 
 **Authentication & profiles**
@@ -56,18 +93,6 @@ that touches AWS console/CLI access.
 **Distribution**
 - Native installers published on every tagged release: a Windows zip (jpackage app image), a macOS `.dmg` (Intel and Apple Silicon), and a Linux `.deb`
 - Nightly build of `main` published as a rolling pre-release for early testing
-
-## Download
-
-Prebuilt installers for Windows, macOS, and Linux are published on the
-[Releases page](https://github.com/OurGiant/aws-idp-saml-ui/releases). Grab the
-latest tagged release for a stable build, or the
-[nightly build](https://github.com/OurGiant/aws-idp-saml-ui/releases/tag/nightly)
-to try the latest `main`.
-
-Alternatively, download `aws-idp-saml-ui-all.jar` from any release and run it
-directly (see [Usage](#usage)) — this works on any platform with Java 24+
-installed and doesn't require an installer.
 
 ## Prerequisites
 
