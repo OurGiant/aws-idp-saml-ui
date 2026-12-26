@@ -149,7 +149,8 @@ public class ProfileImportDialog extends JDialog {
         }
         if (!overwrites.isEmpty()) {
             int confirm = JOptionPane.showConfirmDialog(this,
-                "These existing profiles will be replaced by the file's version:\n" + String.join(", ", overwrites) + "\n\nContinue?",
+                NameListMessage.format("These existing profiles will be replaced by the file's version:", overwrites,
+                    NameListMessage.MAX_LISTED) + "\n\nContinue?",
                 "Overwrite Profiles", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
             if (confirm != JOptionPane.YES_OPTION) {
                 return;
