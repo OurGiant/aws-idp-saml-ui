@@ -800,19 +800,9 @@ public class SwingMain extends JFrame {
         }
         loadProfiles();
         refreshStatusTable();
-        StringBuilder summary = new StringBuilder("Imported " + result.importedProfiles().size() + " profile(s): "
-            + String.join(", ", result.importedProfiles()));
-        if (!result.overwrittenProfiles().isEmpty()) {
-            summary.append("\nOverwrote: ").append(String.join(", ", result.overwrittenProfiles()));
-        }
-        if (!result.providersAdded().isEmpty()) {
-            summary.append("\nAdded identity providers: ").append(String.join(", ", result.providersAdded()));
-        }
-        if (result.settingsApplied()) {
-            summary.append("\nApp settings and pinned profiles were imported.");
-        }
         statusLabel.setText("Imported " + result.importedProfiles().size() + " profile(s) from " + file.getFileName());
-        JOptionPane.showMessageDialog(this, summary.toString(), "Profiles Imported", JOptionPane.INFORMATION_MESSAGE);
+        JOptionPane.showMessageDialog(this, NameListMessage.fileImportSummary(result), "Profiles Imported",
+            JOptionPane.INFORMATION_MESSAGE);
     }
 
     private void showAboutDialog() {
